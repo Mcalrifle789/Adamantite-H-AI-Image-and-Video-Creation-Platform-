@@ -6,6 +6,7 @@ import {
   getProvider,
   isConfigured,
   OAUTH_COOKIE_MAX_AGE_S,
+  OAUTH_INTENT_COOKIE,
   OAUTH_STATE_COOKIE,
   OAUTH_VERIFIER_COOKIE,
   randomUrlSafe,
@@ -29,10 +30,19 @@ export async function GET(
 ) {
   const { provider: id } = await ctx.params;
   const provider = getProvider(id);
+  const intent =
+    new URL(req.url).searchParams.get("intent") === "connect"
+      ? "connect"
+      : "signin";
 
   if (!provider || !isConfigured(id as ProviderId)) {
     return NextResponse.redirect(
-      new URL("/login?error=provider_unavailable", req.url),
+      new URL(
+        intent === "connect"
+          ? "/account?oauth_error=provider_unavailable"
+          : "/login?error=provider_unavailable",
+        req.url,
+      ),
     );
   }
 
@@ -51,6 +61,7 @@ export async function GET(
   };
   jar.set(OAUTH_STATE_COOKIE, state, cookieOpts);
   jar.set(OAUTH_VERIFIER_COOKIE, verifier, cookieOpts);
+  jar.set(OAUTH_INTENT_COOKIE, intent, cookieOpts);
 
   const url = authorizeUrlFor(provider, {
     redirectUri: redirectUri(req, provider.id),

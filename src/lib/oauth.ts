@@ -275,5 +275,6 @@ export function authorizeUrlFor(
 
 export const OAUTH_STATE_COOKIE = "adm_oauth_state";
 export const OAUTH_VERIFIER_COOKIE = "adm_oauth_verifier";
+export const OAUTH_INTENT_COOKIE = "adm_oauth_intent";
 /** Long enough to actually sign in with, short enough to be useless if leaked. */
 export const OAUTH_COOKIE_MAX_AGE_S = 10 * 60;

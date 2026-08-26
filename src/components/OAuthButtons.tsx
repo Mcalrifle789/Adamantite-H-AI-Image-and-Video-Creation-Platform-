@@ -47,7 +47,7 @@ export default function OAuthButtons({
 
 /* Brand marks are inlined so a blocked CDN cannot leave an unlabelled button. */
 
-function GoogleMark() {
+export function GoogleMark() {
   return (
     <svg viewBox="0 0 18 18" className="h-4 w-4" aria-hidden="true">
       <path

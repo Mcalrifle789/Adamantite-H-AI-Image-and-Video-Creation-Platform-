@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { clientIp } from "@/lib/api";
-import { createSession, safeEqual } from "@/lib/auth";
+import { createSession, getCurrentUser, safeEqual } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { track } from "@/lib/analytics";
 import {
@@ -11,6 +11,7 @@ import {
   exchangeCode,
   getProvider,
   isConfigured,
+  OAUTH_INTENT_COOKIE,
   OAUTH_STATE_COOKIE,
   OAUTH_VERIFIER_COOKIE,
   OAuthError,
@@ -20,8 +21,12 @@ import {
 
 export const runtime = "nodejs";
 
-function fail(req: Request, code: string) {
-  return NextResponse.redirect(new URL(`/login?error=${code}`, req.url));
+function fail(req: Request, code: string, intent: "signin" | "connect") {
+  const path =
+    intent === "connect"
+      ? `/account?oauth_error=${code}`
+      : `/login?error=${code}`;
+  return NextResponse.redirect(new URL(path, req.url));
 }
 
 /**
@@ -44,7 +49,7 @@ export async function GET(
   const { provider: id } = await ctx.params;
   const provider = getProvider(id);
   if (!provider || !isConfigured(id as ProviderId)) {
-    return fail(req, "provider_unavailable");
+    return fail(req, "provider_unavailable", "signin");
   }
 
   const url = new URL(req.url);
@@ -53,21 +58,24 @@ export async function GET(
   // Clear the handshake cookies whatever happens next; they are single-use.
   const expectedState = jar.get(OAUTH_STATE_COOKIE)?.value;
   const verifier = jar.get(OAUTH_VERIFIER_COOKIE)?.value;
+  const intent =
+    jar.get(OAUTH_INTENT_COOKIE)?.value === "connect" ? "connect" : "signin";
   jar.delete(OAUTH_STATE_COOKIE);
   jar.delete(OAUTH_VERIFIER_COOKIE);
+  jar.delete(OAUTH_INTENT_COOKIE);
 
   if (url.searchParams.get("error")) {
     // The visitor pressed cancel on the provider's consent screen.
-    return fail(req, "cancelled");
+    return fail(req, "cancelled", intent);
   }
 
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   if (!code || !state || !expectedState || !verifier) {
-    return fail(req, "bad_callback");
+    return fail(req, "bad_callback", intent);
   }
   if (!safeEqual(state, expectedState)) {
-    return fail(req, "bad_state");
+    return fail(req, "bad_state", intent);
   }
 
   let claims;
@@ -79,9 +87,9 @@ export async function GET(
     });
     claims = decodeIdToken(idToken, provider);
   } catch (err) {
-    if (err instanceof OAuthError) return fail(req, err.code);
+    if (err instanceof OAuthError) return fail(req, err.code, intent);
     console.error("OAuth callback failed:", err);
-    return fail(req, "oauth_failed");
+    return fail(req, "oauth_failed", intent);
   }
 
   const email = claims.email?.trim().toLowerCase() || null;
@@ -95,6 +103,59 @@ export async function GET(
     },
     select: { id: true, userId: true },
   });
+
+  if (intent === "connect") {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) return fail(req, "bad_callback", "signin");
+    if (!email) return fail(req, "no_email", "connect");
+    if (!emailIsVerified(claims)) return fail(req, "email_unverified", "connect");
+
+    if (existingAccount && existingAccount.userId !== currentUser.id) {
+      return fail(req, "account_taken", "connect");
+    }
+
+    const currentProviderAccount = await db.account.findFirst({
+      where: { userId: currentUser.id, provider: provider.dbValue },
+      select: { id: true, providerAccountId: true },
+    });
+
+    if (
+      currentProviderAccount &&
+      currentProviderAccount.providerAccountId !== claims.sub
+    ) {
+      return fail(req, "already_connected", "connect");
+    }
+
+    if (existingAccount) {
+      await db.account.update({
+        where: { id: existingAccount.id },
+        data: { lastLoginAt: new Date(), email },
+      });
+    } else if (currentProviderAccount) {
+      await db.account.update({
+        where: { id: currentProviderAccount.id },
+        data: { lastLoginAt: new Date(), email },
+      });
+    } else {
+      await db.account.create({
+        data: {
+          userId: currentUser.id,
+          provider: provider.dbValue,
+          providerAccountId: claims.sub,
+          email,
+        },
+      });
+    }
+
+    await track("account_connected", {
+      userId: currentUser.id,
+      meta: { provider: provider.id },
+    });
+
+    return NextResponse.redirect(
+      new URL(`/account?connected=${provider.id}`, req.url),
+    );
+  }
 
   let userId: string;
   let isNewUser = false;
@@ -112,7 +173,7 @@ export async function GET(
 
     if (byEmail) {
       if (!emailIsVerified(claims)) {
-        return fail(req, "email_unverified");
+        return fail(req, "email_unverified", "signin");
       }
       userId = byEmail.id;
       await db.account.create({
@@ -124,7 +185,7 @@ export async function GET(
         },
       });
     } else {
-      if (!email) return fail(req, "no_email");
+      if (!email) return fail(req, "no_email", "signin");
 
       /*
        * Same owner bootstrap as the password register route: the first account

@@ -4,11 +4,9 @@ import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import IdleWatcher from "@/components/IdleWatcher";
-import { GoogleMark } from "@/components/OAuthButtons";
 import { getCurrentUser, IDLE_TIMEOUT_MS } from "@/lib/auth";
 import { getCreditState } from "@/lib/credits";
 import { db } from "@/lib/db";
-import { isConfigured } from "@/lib/oauth";
 import { formatPrice, planFor } from "@/lib/plans";
 
 export const metadata: Metadata = {
@@ -26,16 +24,11 @@ export default async function AccountPage({
 
   const params = await searchParams;
   const justSubscribed = params.checkout === "success";
-  const connectedProvider =
-    typeof params.connected === "string" ? params.connected : null;
-  const oauthError =
-    typeof params.oauth_error === "string" ? params.oauth_error : null;
 
   const credits = await getCreditState(user.id);
   const plan = planFor(credits.plan);
-  const googleConfigured = isConfigured("google");
 
-  const [record, recentSpend, linkedAccounts] = await Promise.all([
+  const [record, recentSpend] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: user.id },
       select: { subscriptionStatus: true, createdAt: true, periodEnd: true },
@@ -52,18 +45,7 @@ export default async function AccountPage({
         createdAt: true,
       },
     }),
-    db.account.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: "asc" },
-      select: {
-        provider: true,
-        email: true,
-        lastLoginAt: true,
-      },
-    }),
   ]);
-
-  const googleAccount = linkedAccounts.find((a) => a.provider === "GOOGLE");
 
   return (
     <>
@@ -80,24 +62,6 @@ export default async function AccountPage({
           >
             Payment received. Your plan updates as soon as Stripe confirms it —
             usually within a few seconds.
-          </p>
-        ) : null}
-
-        {connectedProvider === "google" ? (
-          <p
-            role="status"
-            className="border-signal-green/50 bg-signal-green/10 text-signal-green mt-5 rounded-md border px-4 py-3 text-sm"
-          >
-            Google is connected to this account.
-          </p>
-        ) : null}
-
-        {oauthError ? (
-          <p
-            role="alert"
-            className="border-crimson-500/60 bg-crimson-900/40 text-crimson-100 mt-5 rounded-md border px-4 py-3 text-sm"
-          >
-            {connectErrorText(oauthError)}
           </p>
         ) : null}
 
@@ -178,61 +142,6 @@ export default async function AccountPage({
 
         <section className="hud mt-4 p-6">
           <h2 className="text-chrome-dim text-xs font-bold tracking-[0.2em] font-label uppercase">
-            Connected accounts
-          </h2>
-          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex items-center gap-3">
-                <GoogleMark />
-                <p className="text-chrome text-sm font-semibold">Google</p>
-                <span
-                  className={
-                    googleAccount
-                      ? "border-signal-green/50 bg-signal-green/10 text-signal-green rounded-full border px-2 py-0.5 text-xs font-semibold"
-                      : "border-edge text-chrome-faint rounded-full border px-2 py-0.5 text-xs font-semibold"
-                  }
-                >
-                  {googleAccount ? "Connected" : "Not connected"}
-                </span>
-              </div>
-              <p className="text-chrome-faint mt-2 truncate text-sm">
-                {googleAccount?.email
-                  ? googleAccount.email
-                  : googleConfigured
-                    ? "Use Google to sign in without a password."
-                    : "Add Google OAuth credentials to enable this button."}
-              </p>
-              {googleAccount ? (
-                <p className="text-chrome-faint mt-1 text-xs">
-                  Last used{" "}
-                  {new Date(googleAccount.lastLoginAt).toLocaleString()}.
-                </p>
-              ) : null}
-            </div>
-
-            {googleAccount ? null : googleConfigured ? (
-              <Link
-                href="/api/auth/oauth/google?intent=connect"
-                className="btn-ghost inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold"
-              >
-                <GoogleMark />
-                Connect Google
-              </Link>
-            ) : (
-              <button
-                type="button"
-                disabled
-                className="btn-ghost inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold opacity-50"
-              >
-                <GoogleMark />
-                Connect Google
-              </button>
-            )}
-          </div>
-        </section>
-
-        <section className="hud mt-4 p-6">
-          <h2 className="text-chrome-dim text-xs font-bold tracking-[0.2em] font-label uppercase">
             Recent credit activity
           </h2>
           {recentSpend.length ? (
@@ -281,22 +190,4 @@ function Row({ label, value }: { label: string; value: string }) {
       <dd className="text-chrome font-semibold">{value}</dd>
     </div>
   );
-}
-
-function connectErrorText(code: string): string {
-  const errors: Record<string, string> = {
-    provider_unavailable: "Google sign-in is not configured on this deployment yet.",
-    cancelled: "Google connection was cancelled.",
-    bad_state: "That Google connection link expired. Try again.",
-    bad_callback: "That Google connection did not complete. Try again.",
-    exchange_failed: "Google rejected the connection. Try again.",
-    no_email: "Google did not share an email address for this account.",
-    email_unverified:
-      "Google did not verify that email address, so it was not connected.",
-    account_taken: "That Google account is already connected to another user.",
-    already_connected:
-      "This Adamantite H account is already connected to a different Google account.",
-  };
-
-  return errors[code] ?? "Google connection did not complete. Try again.";
 }

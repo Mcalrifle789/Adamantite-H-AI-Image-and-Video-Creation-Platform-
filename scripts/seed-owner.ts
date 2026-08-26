@@ -73,7 +73,7 @@ async function main() {
       if (password) console.log("Password updated.");
       else if (!existing.passwordHash) {
         console.log(
-          "Note: this account has no password and can only sign in through Google or Microsoft.",
+          "Note: this account has no password and can only sign in through Microsoft.",
         );
       }
       return;

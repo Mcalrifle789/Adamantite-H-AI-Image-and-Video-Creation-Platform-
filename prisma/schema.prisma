@@ -53,7 +53,7 @@ model User {
   id           String   @id @default(cuid())
   email        String   @unique
   displayName  String
-  // Null for accounts that only ever signed in through Google or Microsoft.
+  // Null for accounts that only ever signed in through Microsoft.
   passwordHash String?
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
@@ -178,9 +178,8 @@ enum AuthProvider {
   MICROSOFT
 }
 
-// A linked OIDC identity. One user can hold several, so signing in with Google
-// and later with Microsoft on the same verified email lands on one account
-// rather than silently forking into two.
+// A linked OIDC identity. Kept separate from User so verified Microsoft
+// sign-in can land on the same account rather than silently forking into two.
 model Account {
   id                String       @id @default(cuid())
   userId            String

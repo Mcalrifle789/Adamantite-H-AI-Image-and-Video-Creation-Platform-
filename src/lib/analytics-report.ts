@@ -293,9 +293,9 @@ export async function buildReport(range: RangeKey): Promise<Report> {
       plan: PLANS[u.plan]?.name ?? u.plan,
       createdAt: u.createdAt,
       method: u.accounts[0]
-        ? u.accounts[0].provider === "GOOGLE"
-          ? "Google"
-          : "Microsoft"
+        ? u.accounts[0].provider === "MICROSOFT"
+          ? "Microsoft"
+          : "Legacy OAuth"
         : u.passwordHash
           ? "Password"
           : "Unknown",

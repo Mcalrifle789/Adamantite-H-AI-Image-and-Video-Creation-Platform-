@@ -78,9 +78,9 @@ export default function PrivacyPage() {
           </p>
           <p>
             <strong className="text-chrome">Linked sign-in accounts.</strong> If
-            you sign in with Google or Microsoft we store that provider&apos;s
+            you sign in with Microsoft we store that provider&apos;s
             permanent identifier for you, the email address it gave us, and when
-            you last used it. We ask those providers only for your name, email
+            you last used it. We ask Microsoft only for your name, email
             and profile — never your contacts, files or mail — and we never
             receive your password.
           </p>
@@ -122,9 +122,9 @@ export default function PrivacyPage() {
             data broker. We set{" "}
             <strong className="text-chrome">no analytics cookie</strong> — the
             only cookies on this site are the session cookie that keeps you
-            signed in and a short-lived one used during Google or Microsoft
-            sign-in. Both are strictly necessary, which is why you are not
-            shown a consent banner.
+            signed in and a short-lived one used during Microsoft sign-in. Both
+            are strictly necessary, which is why you are not shown a consent
+            banner.
           </p>
         </Section>
 
@@ -162,8 +162,8 @@ export default function PrivacyPage() {
             and subscription management.
           </p>
           <p>
-            <strong className="text-chrome">Google and Microsoft.</strong> Only
-            if you choose to sign in with them, and only to verify who you are.
+            <strong className="text-chrome">Microsoft.</strong> Only if you
+            choose to sign in with it, and only to verify who you are.
             We send them no information about what you do on this site.
           </p>
           <p>

@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { AuthProvider } from "@/generated/prisma/enums";
 
 /**
- * OIDC authorization-code flow with PKCE, for Google and Microsoft.
+ * OIDC authorization-code flow with PKCE, for Microsoft.
  *
  * Hand-rolled rather than pulled from Auth.js because the session model here is
  * already database-backed and load-bearing: it drives the one-hour idle logout
@@ -17,9 +17,9 @@ import type { AuthProvider } from "@/generated/prisma/enums";
  * Higgsfield and Stripe integrations already use.
  */
 
-export type ProviderId = "google" | "microsoft";
+export type ProviderId = "microsoft";
 
-export const PROVIDER_IDS: ProviderId[] = ["google", "microsoft"];
+export const PROVIDER_IDS: ProviderId[] = ["microsoft"];
 
 interface ProviderDef {
   id: ProviderId;
@@ -44,17 +44,6 @@ const MS_TENANT = process.env.MICROSOFT_TENANT_ID?.trim() || "common";
 
 function defs(): Record<ProviderId, ProviderDef> {
   return {
-    google: {
-      id: "google",
-      dbValue: "GOOGLE",
-      label: "Google",
-      authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
-      tokenUrl: "https://oauth2.googleapis.com/token",
-      scope: "openid email profile",
-      issuers: ["https://accounts.google.com", "accounts.google.com"],
-      clientId: process.env.GOOGLE_CLIENT_ID?.trim(),
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim(),
-    },
     microsoft: {
       id: "microsoft",
       dbValue: "MICROSOFT",
@@ -104,7 +93,7 @@ export function appOrigin(req: Request): string {
   /*
    * Prefer the public request host over Vercel's deployment URL. On custom
    * domains Vercel still exposes VERCEL_URL as the generated *.vercel.app
-   * hostname, and sending that as redirect_uri makes Google reject sign-in for
+   * hostname, and sending that as redirect_uri makes providers reject sign-in for
    * people who clicked through adamantite-h.site.
    */
   const forwardedHost = req.headers.get("x-forwarded-host")?.trim();

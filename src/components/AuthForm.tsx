@@ -18,7 +18,7 @@ interface FieldError {
 const OAUTH_ERRORS: Record<string, string> = {
   cancelled: "That sign-in was cancelled.",
   provider_unavailable:
-    "That sign-in method is not enabled on this deployment yet.",
+    "That sign-in method is not enabled on this deployment.",
   email_unverified:
     "An account already uses that email address, but the provider has not verified you own it. Sign in with your password instead.",
   no_email:
@@ -39,7 +39,7 @@ export default function AuthForm({
   providers,
 }: {
   mode: "login" | "register";
-  /** Server-rendered Google/Microsoft buttons, or null when none are set up. */
+  /** Server-rendered social sign-in buttons, or null when none are set up. */
   providers?: React.ReactNode;
 }) {
   const router = useRouter();

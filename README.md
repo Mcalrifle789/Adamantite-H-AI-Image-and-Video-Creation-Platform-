@@ -14,9 +14,9 @@ PostgreSQL, Higgsfield for generation, and Stripe for billing.
   reads as a site rather than a funnel into the studio. The pricing table's
   per-tier allowances are derived from the credit maths, not hardcoded, so the
   headline numbers can never drift from what a plan actually buys.
-- **Auth** — email/password with database-backed sessions, **sign in with
-  Google or Microsoft** (OIDC + PKCE, linking on a verified email only), a
-  first-run owner bootstrap, and a **server-enforced one-hour idle logout**.
+- **Auth** — email/password with database-backed sessions, optional **sign in
+  with Microsoft** (OIDC + PKCE, linking on a verified email only), a first-run
+  owner bootstrap, and a **server-enforced one-hour idle logout**.
 - **Studio** — projects rail (create / rename / duplicate / trash / restore),
   a model picker grouped by tier, a prompt composer that shows the exact credit
   cost before you submit, chat-style "ask for a change" editing, and a live
@@ -76,37 +76,24 @@ See `.env.example`. Summary:
 - `APP_URL`, `OWNER_EMAIL`, `WEBHOOK_SECRET` — app config. `WEBHOOK_SECRET` also
   salts the analytics visitor hash, so changing it resets unique-visitor
   counting from that day on.
-- `GOOGLE_CLIENT_ID` / `_SECRET`, `MICROSOFT_CLIENT_ID` / `_SECRET` /
-  `MICROSOFT_TENANT_ID` — optional social sign-in.
+- `MICROSOFT_CLIENT_ID` / `_SECRET` / `MICROSOFT_TENANT_ID` — optional
+  Microsoft sign-in.
 - `HIGGSFIELD_API_KEY_ID` / `_SECRET` — server-side generation credentials from
   [Higgsfield Cloud](https://cloud.higgsfield.ai). Optional
   `HIGGSFIELD_ENDPOINT_MAP` overrides model→endpoint paths without a redeploy.
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `STRIPE_PRICE_*` — billing.
 
-## Sign in with Google and Microsoft
+## Sign in with Microsoft
 
-Both are optional and configured purely from the environment — a provider with
-no credentials is not rendered on the sign-in pages at all, so the site runs
-fine with neither.
+Microsoft sign-in is optional and configured purely from the environment. When
+credentials are missing, the sign-in pages show only email and password.
 
 Redirect URIs to register, where `<APP_URL>` is your deployed origin:
 
 ```
-<APP_URL>/api/auth/oauth/google/callback
 <APP_URL>/api/auth/oauth/microsoft/callback
 ```
 
-If the production domain redirects to or from `www`, register both hostnames
-with the provider. For this site that means:
-
-```
-https://adamantite-h.site/api/auth/oauth/google/callback
-https://www.adamantite-h.site/api/auth/oauth/google/callback
-```
-
-- **Google** — [console.cloud.google.com/apis/credentials](https://console.cloud.google.com/apis/credentials),
-  OAuth 2.0 Client ID of type *Web application*. Set `GOOGLE_CLIENT_ID` and
-  `GOOGLE_CLIENT_SECRET`.
 - **Microsoft** — [entra.microsoft.com](https://entra.microsoft.com) →
   App registrations. Set `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET`.
   `MICROSOFT_TENANT_ID` defaults to `common` (work, school and personal

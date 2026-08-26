@@ -96,6 +96,14 @@ Redirect URIs to register, where `<APP_URL>` is your deployed origin:
 <APP_URL>/api/auth/oauth/microsoft/callback
 ```
 
+If the production domain redirects to or from `www`, register both hostnames
+with the provider. For this site that means:
+
+```
+https://adamantite-h.site/api/auth/oauth/google/callback
+https://www.adamantite-h.site/api/auth/oauth/google/callback
+```
+
 - **Google** — [console.cloud.google.com/apis/credentials](https://console.cloud.google.com/apis/credentials),
   OAuth 2.0 Client ID of type *Web application*. Set `GOOGLE_CLIENT_ID` and
   `GOOGLE_CLIENT_SECRET`.

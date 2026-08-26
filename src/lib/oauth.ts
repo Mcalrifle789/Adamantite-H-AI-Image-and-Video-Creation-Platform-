@@ -101,9 +101,28 @@ export class OAuthError extends Error {
 
 /** Origin used to build the redirect_uri. Must match the provider console. */
 export function appOrigin(req: Request): string {
+  /*
+   * Prefer the public request host over Vercel's deployment URL. On custom
+   * domains Vercel still exposes VERCEL_URL as the generated *.vercel.app
+   * hostname, and sending that as redirect_uri makes Google reject sign-in for
+   * people who clicked through adamantite-h.site.
+   */
+  const forwardedHost = req.headers.get("x-forwarded-host")?.trim();
+  const host = forwardedHost || req.headers.get("host")?.trim();
+  if (host) {
+    const forwardedProto = req.headers.get("x-forwarded-proto")?.trim();
+    const proto =
+      forwardedProto ||
+      (host.startsWith("localhost") || host.startsWith("127.0.0.1")
+        ? "http"
+        : "https");
+    return `${proto}://${host.replace(/\/+$/, "")}`;
+  }
+
   const configured = process.env.APP_URL?.trim().replace(/\/+$/, "");
   if (configured) return configured;
-  // Vercel sets this on every deployment, including previews.
+
+  // Last resort for non-HTTP contexts where the request host is unavailable.
   const vercel = process.env.VERCEL_URL?.trim();
   if (vercel) return `https://${vercel}`;
   return new URL(req.url).origin;

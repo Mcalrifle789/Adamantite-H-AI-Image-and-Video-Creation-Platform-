@@ -14,14 +14,33 @@
  *   - Migration fails      -> fail the build, so a broken schema is never served.
  *
  * Pooled vs direct: connection poolers such as Neon's pgBouncer endpoint cannot
- * run migrations. If DIRECT_DATABASE_URL (or MIGRATE_DATABASE_URL) is set it is
- * used for the migration only; the app keeps using DATABASE_URL at runtime.
+ * run migrations (Prisma needs a direct connection for advisory locks). We use a
+ * direct URL for the migration only; the app keeps using DATABASE_URL at runtime.
+ *
+ * We look for an explicit direct URL under the names different providers use:
+ *   - DIRECT_DATABASE_URL / MIGRATE_DATABASE_URL (our own convention)
+ *   - DATABASE_URL_UNPOOLED / POSTGRES_URL_NON_POOLING (Neon's Vercel integration)
+ * If none is set but DATABASE_URL points at a Neon pooled host ("-pooler"), we
+ * derive the direct host by stripping "-pooler", so a stock Vercel+Neon setup
+ * migrates cleanly with no extra env vars.
  */
 import { execSync } from "node:child_process";
+
+function deriveDirectFromPooled(url) {
+  if (!url || !url.includes("-pooler.")) return null;
+  try {
+    return url.replace("-pooler.", ".");
+  } catch {
+    return null;
+  }
+}
 
 const migrateUrl =
   process.env.DIRECT_DATABASE_URL ||
   process.env.MIGRATE_DATABASE_URL ||
+  process.env.DATABASE_URL_UNPOOLED ||
+  process.env.POSTGRES_URL_NON_POOLING ||
+  deriveDirectFromPooled(process.env.DATABASE_URL) ||
   process.env.DATABASE_URL;
 
 if (!migrateUrl) {
@@ -31,6 +50,12 @@ if (!migrateUrl) {
   );
   process.exit(0);
 }
+
+console.log(
+  `[db-deploy] Migrating with a ${
+    migrateUrl.includes("-pooler.") ? "POOLED" : "direct"
+  } connection.`,
+);
 
 try {
   console.log("[db-deploy] Applying migrations with `prisma migrate deploy`...");

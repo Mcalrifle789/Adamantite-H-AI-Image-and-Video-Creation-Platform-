@@ -81,8 +81,26 @@ export default function AuthForm({
       const body = await res.json();
 
       if (!res.ok) {
-        if (Array.isArray(body.fields)) setFieldErrors(body.fields);
-        setFormError(body.error ?? "Something went wrong");
+        const fields: FieldError[] = Array.isArray(body.fields)
+          ? body.fields
+          : [];
+        setFieldErrors(fields);
+
+        // A validation failure comes back as the generic "Invalid request"
+        // plus a list of field errors. Showing that generic line as a banner
+        // on top of "Use at least 10 characters" reads like a system fault,
+        // which is what a new user hits when their password is too short or
+        // their email has a typo. When every field error maps to an input the
+        // user can see, let those inline messages speak and drop the banner.
+        const known = new Set(
+          isRegister
+            ? ["displayName", "email", "password"]
+            : ["email", "password"],
+        );
+        const allFieldsShown =
+          fields.length > 0 && fields.every((f) => known.has(f.path));
+
+        setFormError(allFieldsShown ? null : (body.error ?? "Something went wrong"));
         setPending(false);
         return;
       }

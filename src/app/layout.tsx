@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Playfair_Display } from "next/font/google";
 import Analytics from "@/components/Analytics";
 import "./globals.css";
 
@@ -15,16 +16,19 @@ import "./globals.css";
  * a named shipped file rather than whatever the OS would have picked.
  */
 
-/** Logotype and headings. Widest repertoire of the display faces. */
-const display = localFont({
-  variable: "--font-kaluar",
+/*
+ * Headings and brand type. The reference art is an elegant high-contrast serif,
+ * so headings use Playfair Display to echo the logotype rather than a sans.
+ * next/font/google downloads and self-hosts the files at build time, so there
+ * is still no external font request at runtime - consistent with the local
+ * faces below.
+ */
+const display = Playfair_Display({
+  variable: "--font-display-face",
   display: "swap",
-  fallback: ["Arial CE", "Arial", "serif"],
-  src: [
-    { path: "../fonts/kaluar-500.woff2", weight: "500", style: "normal" },
-    { path: "../fonts/kaluar-700.woff2", weight: "700", style: "normal" },
-    { path: "../fonts/kaluar-900.woff2", weight: "900", style: "normal" },
-  ],
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800", "900"],
+  fallback: ["Georgia", "Arial CE", "serif"],
 });
 
 /** Body, UI and the chat box. Full ASCII, so prompts render whatever is typed. */

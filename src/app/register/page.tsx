@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import AuthForm from "@/components/AuthForm";
 import OAuthButtons from "@/components/OAuthButtons";
-import Logo from "@/components/Logo";
+import Wordmark from "@/components/Wordmark";
+import Link from "next/link";
 import PixelDust from "@/components/PixelDust";
 import SiteFooter from "@/components/SiteFooter";
 import { getCurrentUser } from "@/lib/auth";
@@ -28,7 +29,9 @@ export default async function RegisterPage() {
         />
 
         <div className="mb-10">
-          <Logo size="lg" />
+          <Link href="/" className="block w-full max-w-md">
+            <Wordmark variant="title" priority />
+          </Link>
         </div>
 
         <Suspense fallback={<div className="hud h-96 w-full max-w-md" />}>

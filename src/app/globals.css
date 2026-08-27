@@ -34,12 +34,13 @@
   --color-chrome-faint: #5b6070;
 
   /*
-   * --font-kaluar / -raleway / -relevance are set on <html> by next/font/local.
+   * --font-display-face / -raleway / -relevance are set on <html> by next/font.
    * They are named per face rather than per role because next/font and this
    * block both land on :root, so a token that referenced its own name would be
-   * a var() cycle and resolve to nothing.
+   * a var() cycle and resolve to nothing. The display face is Playfair Display,
+   * an elegant serif that echoes the crystalline serif logotype.
    */
-  --font-display: var(--font-kaluar), "Arial CE", Arial, serif;
+  --font-display: var(--font-display-face), Georgia, "Arial CE", serif;
   --font-sans: var(--font-raleway), "Arial CE", Arial, sans-serif;
   --font-label: var(--font-relevance), "Arial CE", Arial, sans-serif;
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Logo from "@/components/Logo";
+import Wordmark from "@/components/Wordmark";
 import PixelDust from "@/components/PixelDust";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -28,7 +28,11 @@ export default async function HomePage() {
         />
 
         <section className="mx-auto flex w-full max-w-6xl flex-col items-center px-4 pt-16 pb-10 text-center sm:px-6 sm:pt-24">
-          <Logo href={null} size="xl" subtitle="Agent" />
+          {/* An <img> inside the <h1> is the accessible heading: its alt text
+              is the heading, and the wireframe art carries the brand. */}
+          <h1 className="w-full max-w-3xl">
+            <Wordmark variant="full" priority />
+          </h1>
 
           <p className="text-chrome-dim mt-8 max-w-2xl text-base sm:text-lg">
             One studio for the best image and video models on the planet. Pick a

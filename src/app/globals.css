@@ -259,3 +259,151 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * -------------------------------------------------------------------------
+ * Visual upgrade pass: logotype, chatboxes, buttons.
+ * Added as a trailing @layer so the tuned base components above are untouched.
+ * -------------------------------------------------------------------------
+ */
+@layer components {
+  /*
+   * Logotype. Gradient-filled segments with a real light-to-dark ramp and a
+   * drop-shadow glow, which reads far richer than a flat colour with a
+   * text-shadow. drop-shadow (not text-shadow) because the fill is clipped to
+   * the glyphs and transparent, so a text-shadow would have nothing to cast.
+   */
+  .logotype {
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+
+  .logotype .seg-crimson {
+    background: linear-gradient(
+      180deg,
+      var(--color-crimson-300) 0%,
+      var(--color-crimson-400) 42%,
+      var(--color-crimson-600) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--color-crimson-400) 55%, transparent))
+      drop-shadow(0 0 34px color-mix(in srgb, var(--color-crimson-600) 40%, transparent));
+  }
+
+  .logotype .seg-chrome {
+    background: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      var(--color-chrome) 45%,
+      var(--color-chrome-dim) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45));
+  }
+
+  /* Animated accent rule under the large logotype. */
+  .logo-rule {
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--color-crimson-500) 30%,
+      var(--color-signal-magenta) 50%,
+      var(--color-crimson-500) 70%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: logo-rule-slide 6s linear infinite;
+    opacity: 0.85;
+  }
+
+  @keyframes logo-rule-slide {
+    0% {
+      background-position: 0% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  /*
+   * Chatbox. A rounded, glassy, layered surface with an inner top highlight and
+   * a focus-within glow, so typing feels tactile. Distinct from the angular
+   * .hud panels on purpose - the input surfaces get the softer, premium
+   * treatment while the HUD chrome stays angular.
+   */
+  .chatbox {
+    position: relative;
+    border-radius: 18px;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-panel) 96%, transparent),
+      color-mix(in srgb, var(--color-void) 92%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--color-crimson-500) 38%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 7%, transparent),
+      0 12px 34px -16px rgba(0, 0, 0, 0.8),
+      0 0 24px -12px color-mix(in srgb, var(--color-crimson-500) 60%, transparent);
+    transition:
+      border-color 220ms ease,
+      box-shadow 220ms ease,
+      transform 220ms ease;
+  }
+
+  .chatbox:focus-within {
+    border-color: color-mix(in srgb, var(--color-crimson-400) 90%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
+      0 14px 40px -14px rgba(0, 0, 0, 0.85),
+      0 0 44px -10px color-mix(in srgb, var(--color-crimson-400) 75%, transparent);
+  }
+
+  /* Give the primary button a subtle top sheen and a hover sweep. */
+  .btn-primary {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .btn-primary::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, #fff 22%, transparent),
+      transparent 45%
+    );
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 40%;
+    left: -60%;
+    z-index: -1;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, #fff 35%, transparent),
+      transparent
+    );
+    transform: skewX(-18deg);
+    transition: left 550ms ease;
+    pointer-events: none;
+  }
+
+  .btn-primary:hover:not(:disabled)::after {
+    left: 130%;
+  }
+}

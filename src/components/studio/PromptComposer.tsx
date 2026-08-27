@@ -115,7 +115,7 @@ export default function PromptComposer({
         </div>
       ) : null}
 
-      <div className="hud p-3">
+      <div className="chatbox p-3.5">
         <label htmlFor="studio-prompt" className="sr-only">
           {editingParent ? "Describe the change" : "Describe what to create"}
         </label>

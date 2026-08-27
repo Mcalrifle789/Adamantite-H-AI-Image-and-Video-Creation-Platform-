@@ -22,18 +22,21 @@ export default function Logo({
     xl: "text-7xl sm:text-8xl",
   }[size];
 
+  // The animated accent rule only earns its keep at the larger sizes.
+  const showRule = size === "lg" || size === "xl";
+
   const mark = (
     <span
-      className={`font-display ${scale} leading-none tracking-tight`}
+      className={`logotype font-display ${scale}`}
       aria-label="Adamantite H"
     >
-      <span aria-hidden="true" className="text-crimson-500 glow-text">
+      <span aria-hidden="true" className="seg-crimson">
         Adam
       </span>
-      <span aria-hidden="true" className="text-chrome">
+      <span aria-hidden="true" className="seg-chrome">
         antite
       </span>
-      <span aria-hidden="true" className="text-crimson-500 glow-text">
+      <span aria-hidden="true" className="seg-crimson">
         {" "}
         H
       </span>
@@ -43,8 +46,14 @@ export default function Logo({
   const block = (
     <span className="inline-flex flex-col items-center">
       {mark}
+      {showRule ? (
+        <span
+          aria-hidden="true"
+          className="logo-rule mt-3 w-[78%] rounded-full"
+        />
+      ) : null}
       {subtitle ? (
-        <span className="font-display text-crimson-400 glow-text mt-1 text-lg tracking-[0.35em] uppercase">
+        <span className="font-display seg-crimson mt-2 text-lg tracking-[0.4em] uppercase">
           {subtitle}
         </span>
       ) : null}

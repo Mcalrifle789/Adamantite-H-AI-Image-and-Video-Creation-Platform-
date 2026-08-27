@@ -27,14 +27,20 @@ export default function LandingPrompt({ signedIn }: { signedIn: boolean }) {
       <label htmlFor="landing-prompt" className="sr-only">
         Describe what you want to create
       </label>
-      <div className="hud flex items-center gap-3 p-2 pl-5">
+      <div className="chatbox flex items-center gap-3 p-2 pl-5">
+        <span
+          aria-hidden="true"
+          className="text-crimson-400 animate-pulse-glow shrink-0 text-lg"
+        >
+          ✦
+        </span>
         <input
           id="landing-prompt"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           placeholder="let's create something..."
           autoComplete="off"
-          className="font-sans text-chrome placeholder:text-chrome-faint min-w-0 flex-1 bg-transparent py-3 text-base italic outline-none"
+          className="font-sans text-chrome placeholder:text-chrome-faint min-w-0 flex-1 bg-transparent py-3.5 text-base outline-none"
         />
         <button
           type="submit"

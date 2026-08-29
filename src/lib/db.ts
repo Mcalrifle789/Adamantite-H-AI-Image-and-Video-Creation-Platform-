@@ -26,11 +26,39 @@ const globalForPrisma = globalThis as unknown as {
  */
 let cached: PrismaClient | undefined;
 
+/**
+ * Resolve the Postgres connection string.
+ *
+ * Prefers a plain DATABASE_URL, then the common unprefixed names set by
+ * Vercel/Neon. If none exist, it scans every env var for a *prefixed* variant
+ * (e.g. `ADMH_DATABASE_URL`) - Vercel's native Neon integration forces an env
+ * var prefix, so the injected name is not the bare `DATABASE_URL` the app
+ * otherwise expects. Pooled URLs are preferred for serverless runtime; the
+ * non-pooling / no-ssl variants are only used as a last resort.
+ */
+function resolveConnectionString(): string | undefined {
+  const direct =
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_URL;
+  if (direct) return direct;
+
+  const keys = Object.keys(process.env);
+  const excluded = /(UNPOOLED|NON_POOLING|NO_SSL)$/;
+  const suffixes = [/_DATABASE_URL$/, /_POSTGRES_PRISMA_URL$/, /_POSTGRES_URL$/];
+  for (const suffix of suffixes) {
+    const key = keys.find((k) => suffix.test(k) && !excluded.test(k));
+    if (key && process.env[key]) return process.env[key];
+  }
+  return undefined;
+}
+
 function createClient(): PrismaClient {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString = resolveConnectionString();
   if (!connectionString) {
     throw new Error(
-      "DATABASE_URL is not set. Copy .env.example to .env and point it at your Postgres instance.",
+      "No Postgres connection string found. Set DATABASE_URL (or a Vercel/Neon " +
+        "POSTGRES_URL / *_DATABASE_URL variable). Copy .env.example to .env for local dev.",
     );
   }
 
